@@ -376,7 +376,7 @@ const LIB = {
 };
 /* 서버(시험지 서버 exam-api 의 scan* 동작). 내 PC 에서 열면 localStorage 'scanner:api' 로 바꿀 수 있음 */
 const LOCALHOST = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
-const API = (LOCALHOST && (() => { try { return localStorage.getItem('scanner:api'); } catch (e) { return ''; } })()) || 'https://exam-api.dawn-sea-4052.workers.dev';
+const API = (LOCALHOST && (() => { try { return localStorage.getItem('scanner:api'); } catch (e) { return ''; } })()) || 'https://heoworks.pages.dev/api';
 const PORTAL = (LOCALHOST && (() => { try { return localStorage.getItem('scanner:portal'); } catch (e) { return ''; } })()) || 'https://heoworks.pages.dev/';
 const AK = 'scanner:auth', KEEP = 10;
 let auth = (() => { try { const a = JSON.parse(localStorage.getItem(AK) || 'null'); return a && a.token && a.exp > Date.now() ? a : null; } catch (e) { return null; } })();
