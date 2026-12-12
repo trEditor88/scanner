@@ -369,8 +369,8 @@ footer{color:var(--ink-48);font-size:.8125rem;text-align:center;padding:32px 16p
 <script>
 'use strict';
 const LIB = {
-  pdf: 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js',
-  pdfWorker: 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js',
+  pdf: 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/legacy/build/pdf.min.mjs',   // 4.x 는 ES 모듈(type=module 로 불러옴, window.pdfjsLib 를 만듦). 3.11.174 는 CVE-2024-4367(12-11 올림)
+  pdfWorker: 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/legacy/build/pdf.worker.min.mjs',
   jspdf: 'https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js',
   tess: 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js',
 };
@@ -399,10 +399,10 @@ let uid = 0;
 
 /* ---------- 공통 ---------- */
 const scripts = {};
-function loadScript(src) {
+function loadScript(src, module) {
   return scripts[src] || (scripts[src] = new Promise((res, rej) => {
     const s = document.createElement('script');
-    s.src = src; s.onload = res;
+    s.src = src; s.onload = res; if (module) { s.type = 'module'; s.crossOrigin = 'anonymous'; }
     s.onerror = () => { delete scripts[src]; rej(new Error('라이브러리를 내려받지 못했어요(인터넷 연결 확인)')); };
     document.head.appendChild(s);
   }));
@@ -437,9 +437,9 @@ function fileToCanvas(f) {
   });
 }
 async function pdfToCanvases(f, room, notes) {
-  await loadScript(LIB.pdf);
+  await loadScript(LIB.pdf, true);
   pdfjsLib.GlobalWorkerOptions.workerSrc = LIB.pdfWorker;
-  const doc = await pdfjsLib.getDocument({ data: await f.arrayBuffer() }).promise;
+  const doc = await pdfjsLib.getDocument({ data: await f.arrayBuffer(), isEvalSupported: false }).promise;   // 글꼴 경로를 eval 로 만들지 않음(CVE-2024-4367, 12-11)
   const n = Math.min(doc.numPages, room), out = [];
   try {
   for (let i = 1; i <= n; i++) {
