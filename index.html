@@ -105,6 +105,8 @@ dialog#recs::backdrop{background:rgba(0,0,0,.4)}
 .thumb small{display:block;font-size:.8125rem;color:var(--muted);margin-top:4px}
 .thumb.cur{border-color:var(--blue)}
 .thumb.cur small{color:var(--blue);font-weight:600}
+.thumb .chk1{position:absolute;top:2px;right:2px;font-style:normal;font-size:.6875rem;font-weight:700;background:#B45309;color:#fff;border-radius:6px;padding:1px 5px}
+#unsure{margin:10px 2px 0;padding:10px 12px;border-radius:var(--r-md);background:#FFF7E6;color:#7A4B00;font-size:.875rem;line-height:1.5}
 .thumb.add{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:var(--blue);border:2px dashed #C7C7CC;background:var(--canvas);min-height:120px;font-size:.875rem;font-weight:600}
 @media (min-width:1024px){.thumb.add{min-height:150px}}
 
@@ -124,9 +126,23 @@ dialog#recs::backdrop{background:rgba(0,0,0,.4)}
 #cropSvg .h:focus{outline:none}
 #cropSvg .h:focus .ring{stroke:var(--blue-focus);stroke-width:3}
 #loupe{position:absolute;width:120px;height:120px;border-radius:50%;border:3px solid #fff;box-shadow:0 2px 12px rgba(0,0,0,.35);display:none;pointer-events:none;background:#fff}
+#stageSpin{position:absolute;right:14px;top:14px;background:rgba(255,255,255,.9);border-radius:50%;padding:6px;box-shadow:0 1px 6px rgba(0,0,0,.15)}
+#stageSpin .spin{width:24px;height:24px}
 #resCv{display:none;max-width:calc(100% - 32px);max-height:calc(100% - 32px);box-shadow:var(--shadow-media);background:#fff}
 .hint{font-size:.875rem;color:var(--muted);margin:10px 2px 0}
 .toolrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+
+/* 폰: 결과 화면 바로 아래 빠른 보정·저장(옆 패널은 한참 아래라서, 2026-12-14 디자인 규칙 9) */
+#quick{display:none;margin-top:10px}
+#quick.on{display:block}
+@media (min-width:1024px){#quick.on{display:none}}
+.qchips{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+.qchips .chip{flex:none;min-height:40px;padding:6px 12px}
+.qbtns{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;margin-top:8px}
+.qbtns .btn{padding-left:10px;padding-right:10px}
+.jump{position:fixed;right:12px;bottom:calc(16px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px;z-index:30}
+.jump button{width:44px;height:44px;display:flex;align-items:center;justify-content:center;border-radius:50%;border:1px solid var(--border);background:rgba(255,255,255,.94);color:var(--ink);box-shadow:0 2px 10px rgba(0,0,0,.12);padding:0;cursor:pointer}
+.jump svg{width:22px;height:22px}
 
 /* 옆 패널 */
 #side{grid-area:side;display:flex;flex-direction:column;gap:12px}
@@ -171,7 +187,10 @@ footer{color:var(--ink-48);font-size:.8125rem;text-align:center;padding:32px 16p
   .who{display:none}
   #saveState{display:none}
   #empty{padding:40px 16px 48px}
-  #stage{height:56vh;min-height:280px}
+  #stage{height:56vh;height:max(260px,calc(100dvh - 360px));min-height:260px}
+  #work{padding:12px;gap:12px}
+  .bar{gap:6px;margin-bottom:10px}
+  .bar .iconbtn{width:40px;height:40px}
 }
 @media (max-width:560px){
   header{padding:0 12px;gap:8px}
@@ -268,6 +287,17 @@ footer{color:var(--ink-48);font-size:.8125rem;text-align:center;padding:32px 16p
           <canvas id="loupe" width="240" height="240"></canvas>
         </div>
         <canvas id="resCv" role="img" aria-label="보정 결과"></canvas>
+        <div id="stageSpin" hidden role="status" aria-label="보정하는 중"><div class="spin"></div></div>
+      </div>
+      <div id="quick" aria-label="빠른 보정과 저장">
+        <div class="qchips" role="group" aria-label="보정 방식">
+          <button class="chip" data-q="magic">선명 문서</button><button class="chip" data-q="bw">흑백</button><button class="chip" data-q="gray">회색</button><button class="chip" data-q="auto">자동 색</button><button class="chip" data-q="none">원본</button>
+        </div>
+        <div class="qbtns">
+          <button class="btn small primary" id="qPdf"><svg class="i"><use href="#i-save"/></svg>PDF 저장</button>
+          <button class="btn small" id="qImg"><svg class="i"><use href="#i-save"/></svg>사진 저장</button>
+          <button class="btn small plain" id="qMore" aria-label="보정·글자 추출 더 보기">더 보기</button>
+        </div>
       </div>
       <div id="cropTools">
         <div class="toolrow">
@@ -277,6 +307,7 @@ footer{color:var(--ink-48);font-size:.8125rem;text-align:center;padding:32px 16p
           <div style="flex:1"></div>
           <button class="btn small primary" id="bApply"><svg class="i"><use href="#i-check"/></svg>적용</button>
         </div>
+        <p id="unsure" hidden>문서 테두리를 확실히 못 찾아서 <b>사진 전체</b>를 썼어요. 종이가 사진을 꽉 채웠으면 그대로 <b>적용</b>, 책상이 보이면 파란 점을 종이 모서리로 옮기거나 <b>AI로 찾기</b>를 눌러 주세요.</p>
         <p class="hint">파란 점 네 개를 문서 모서리에 맞추세요. 점을 누르고 화살표 키로도 움직일 수 있어요. 자동 찾기가 틀리면 <b>AI로 찾기</b>(사진이 Anthropic 으로, 안 되면 Google 로 가요).</p>
       </div>
     </div>
@@ -310,8 +341,12 @@ footer{color:var(--ink-48);font-size:.8125rem;text-align:center;padding:32px 16p
           <button class="btn" id="bPrint"><svg class="i"><use href="#i-print"/></svg>인쇄</button>
           <button class="btn" id="bShare" hidden><svg class="i"><use href="#i-share"/></svg>공유</button>
         </div>
-        <button class="btn full" id="bExam" style="margin-top:8px"><svg class="i"><use href="#i-text"/></svg>시험지 사이트로 보내기</button>
-        <p class="note">보정된 사진(최대 10쪽)과 뽑은 글자를 시험지 사이트의 'AI로 문제 만들기'에 넣어 열어요.</p>
+        <p style="margin:14px 0 6px;font-weight:600;font-size:.9rem">시험지 사이트로 보내기</p>
+        <div style="display:grid;gap:8px">
+          <button class="btn" id="bExam"><svg class="i"><use href="#i-text"/></svg>새 문제 만들기</button>
+          <button class="btn" id="bExamCopy"><svg class="i"><use href="#i-text"/></svg>문제 그대로 옮기기</button>
+        </div>
+        <p class="note">시험지 사이트로 보내요(최대 10쪽). '새 문제 만들기'는 사진·뽑은 글자로 비슷한 새 문제를, '문제 그대로 옮기기'는 사진에 인쇄된 문제를 그대로 내 시험지로 옮겨요(손글씨는 빼요).</p>
       </div>
 
       <div class="panel">
@@ -363,6 +398,10 @@ footer{color:var(--ink-48);font-size:.8125rem;text-align:center;padding:32px 16p
   </div>
 </dialog>
 
+<div class="jump" id="jump" hidden>
+  <button type="button" id="jumpUp" aria-label="맨 위로"><svg class="i" viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button>
+  <button type="button" id="jumpDown" aria-label="맨 아래로"><svg class="i" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
+</div>
 <div id="busy" role="status" aria-live="polite"><div class="spin"></div><div id="busyMsg">처리 중…</div></div>
 <div id="toast" role="status" aria-live="polite"></div>
 
@@ -391,7 +430,8 @@ async function api(action, body) {
 }
 const ERRS = { storage_full: '서버 저장 공간이 꽉 차서 기록하지 못했어요(관리자에게 문의)', network: '서버에 연결하지 못했어요', bad_image: '사진이 너무 커서 기록하지 못했어요', req_limit: '오늘 기록할 수 있는 수를 넘었어요', not_found: '이미 지워진 기록이에요', sso_expired: '로그인 코드가 만료됐어요. 다시 로그인해 주세요', bad_token: '로그인이 끝났어요' };
 const errMsg = e => ERRS[e] || '오류가 났어요(' + e + ')';
-const MAX_SRC = 2200, MAX_OUT = 2400, MAX_PAGES = 60;
+const MAX_SRC = 2200, MAX_PHOTO = 3000, MAX_OUT = 3000, MAX_PAGES = 60;   // 사진은 긴 변 3000(작은 글씨용, 2026-12-14). 쌓인 원본이 커지면 2200 으로(아이폰 캔버스 메모리 한도)
+const SRC_BUDGET = 220e6;   // 바이트, 원본 캔버스 합계
 const FULL = [[0, 0], [1, 0], [1, 1], [0, 1]];
 const $ = s => document.querySelector(s);
 const S = { pages: [], cur: -1, mode: 'crop' };
@@ -431,7 +471,8 @@ function scaleToCanvas(src, w, h, max) {
 function fileToCanvas(f) {
   return new Promise((res, rej) => {
     const url = URL.createObjectURL(f), img = new Image();
-    img.onload = () => { URL.revokeObjectURL(url); res(scaleToCanvas(img, img.naturalWidth, img.naturalHeight, MAX_SRC)); };
+    const used = S.pages.reduce((a, p) => a + p.src.width * p.src.height * 4, 0);
+    img.onload = () => { URL.revokeObjectURL(url); res(scaleToCanvas(img, img.naturalWidth, img.naturalHeight, used < SRC_BUDGET ? MAX_PHOTO : MAX_SRC)); };
     img.onerror = () => { URL.revokeObjectURL(url); rej(new Error(`${f.name}: 사진을 읽을 수 없어요(HEIC 는 JPG 로 바꿔 올려 주세요)`)); };
     img.src = url;
   });
@@ -480,18 +521,19 @@ async function addFiles(list) {
   }
   busy(false); working = false;
   const added = S.pages.length - before;
+  const unsure = S.pages.slice(before).filter(p => p.unsure).length;
   if (added) {
     const p = S.pages[before];
     // 한 장이면 모서리를 확인하라고 자르기 화면, 여러 장이면 바로 결과
     select(before, added === 1 && !p.pdf ? 'crop' : 'res');
   }
   if (failed.length) toast(failed.join(' · '));
-  else if (added > 1) toast(`${added}쪽을 추가했어요`);
+  else if (added > 1) toast(`${added}쪽을 추가했어요` + (unsure ? `\n${unsure}쪽은 문서 테두리를 확실히 못 찾아 사진 전체를 썼어요('확인' 표시)` : ''));
 }
 function newPage(src, pdf, opt) {
   if (!pdf && !(opt && opt.noRecord)) record('photo', src, photoName());   // 원본 사진 기록(PDF 쪽은 사진이 아니라 안 남김)
   const q = pdf ? null : detectQuad(src);
-  const p = { id: ++uid, src, pdf, quad: (q || FULL).map(a => a.slice()), filter: pdf ? 'none' : 'magic', bright: 0, contrast: 0, thumb: '' };
+  const p = { id: ++uid, src, pdf, quad: (q || FULL).map(a => a.slice()), unsure: !pdf && !q, filter: pdf ? 'none' : 'magic', bright: 0, contrast: 0, thumb: '' };   // unsure: 모서리를 확실히 못 찾아 전체를 씀
   S.pages.push(p);
   makeThumb(p);
   return p;
@@ -627,49 +669,105 @@ async function ssoFromHash() {
   else toast(errMsg(r.error));
 }
 
-/* ---------- 문서 가장자리 찾기 ---------- */
-// 작게 줄인 회색 사진 → 오츠 문턱값으로 밝은 종이 영역 → 가장 큰 덩어리 → 볼록 껍질 → 넓이가 가장 큰 사각형
+/* ---------- 문서 가장자리 찾기 ----------
+   (2026-12-14) 밝기 문턱 방식은 그림자·밝은 책상·종이가 꽉 찬 사진에서 엉뚱한 사각형을 골라 멀쩡한 사진을 찌그러뜨렸다.
+   이제는 '선'으로 찾는다: 512px 로 줄인 사진의 밝기·채도 두 칸에서 캐니 선 → 선 메우기(닫기) → 덩어리마다 볼록 껍질 →
+   그 안의 가장 큰 사각형(512px 기준). 사각형으로 받아들이는 조건: 넓이 20~97%, 껍질을 90% 이상 채움, 네 각 45~135도,
+   그리고 '바로 안쪽 띠가 바로 바깥 띠보다 밝기 12 이상 밝거나 채도가 15 이상 다름'(종이 대 책상).
+   하나도 없으면 null → 부르는 쪽이 사진 전체를 쓰고 "확인해 주세요"라고 알린다. 비교 기록 reports\2026-12-13_스캐너_점검.md */
 function detectQuad(src) {
-  const k = 360 / Math.max(src.width, src.height);
-  const w = Math.max(8, Math.round(src.width * k)), h = Math.max(8, Math.round(src.height * k)), N = w * h;
+  const k = Math.min(1, 512 / Math.max(src.width, src.height));   // 640 과 같은 모서리(2026-12-14 사진 5장), 640 보다 조금 빠름. 옛 밝기 방식보다는 느림(PC 약 0.1초, 느린 폰 약 2초) — 사진마다 tick 으로 화면은 갱신
+  const w = Math.max(16, Math.round(src.width * k)), h = Math.max(16, Math.round(src.height * k)), N = w * h;
   const c = newCanvas(w, h), x = ctx2d(c); x.drawImage(src, 0, 0, w, h);
-  const d = x.getImageData(0, 0, w, h).data;
-  let g = new Float32Array(N);
-  for (let i = 0; i < N; i++) g[i] = d[i * 4] * .299 + d[i * 4 + 1] * .587 + d[i * 4 + 2] * .114;
-  g = boxBlur(boxBlur(g, w, h, 2), w, h, 2);
-  // 오츠
-  const hist = new Array(256).fill(0); for (let i = 0; i < N; i++) hist[g[i] | 0]++;
-  let sum = 0; for (let t = 0; t < 256; t++) sum += t * hist[t];
-  let sB = 0, wB = 0, best = 0, th = 128;
-  for (let t = 0; t < 256; t++) {
-    wB += hist[t]; if (!wB) continue; const wF = N - wB; if (!wF) break;
-    sB += t * hist[t]; const mB = sB / wB, mF = (sum - sB) / wF, v = wB * wF * (mB - mF) ** 2;
-    if (v > best) { best = v; th = t; }
-  }
-  const mask = new Uint8Array(N); for (let i = 0; i < N; i++) mask[i] = g[i] > th ? 1 : 0;
-  // 가장 큰 덩어리
-  const lab = new Int32Array(N), stack = new Int32Array(N); let bestLab = 0, bestSize = 0, L = 0;
+  const d = x.getImageData(0, 0, w, h).data; freeCanvas(c);
+  const L = new Float32Array(N), Sa = new Float32Array(N);
   for (let i = 0; i < N; i++) {
-    if (!mask[i] || lab[i]) continue;
-    L++; let sp = 0, size = 0; stack[sp++] = i; lab[i] = L;
-    while (sp) {
-      const j = stack[--sp]; size++; const jx = j % w;
-      if (jx > 0 && mask[j - 1] && !lab[j - 1]) { lab[j - 1] = L; stack[sp++] = j - 1; }
-      if (jx < w - 1 && mask[j + 1] && !lab[j + 1]) { lab[j + 1] = L; stack[sp++] = j + 1; }
-      if (j >= w && mask[j - w] && !lab[j - w]) { lab[j - w] = L; stack[sp++] = j - w; }
-      if (j < N - w && mask[j + w] && !lab[j + w]) { lab[j + w] = L; stack[sp++] = j + w; }
+    const r = d[i * 4], g = d[i * 4 + 1], b = d[i * 4 + 2], mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+    L[i] = r * .299 + g * .587 + b * .114; Sa[i] = mx ? (mx - mn) * 255 / mx : 0;
+  }
+  let best = null, bestA = 0;
+  for (const ch of [L, Sa]) {
+    const g = boxBlur(boxBlur(ch, w, h, 1), w, h, 1);
+    const hist = new Uint32Array(256); for (let i = 0; i < N; i++) hist[g[i] | 0]++;
+    let med = 0; for (let t = 0, acc = 0; t < 256; t++) { acc += hist[t]; if (acc > N / 2) { med = t; break; } }
+    const sets = [[Math.max(5, med * .5), Math.min(255, Math.max(20, med * 1.2))], [10, 40], [30, 90]];
+    for (const [lo, hi] of sets) {
+      const e = closeMask(canny(g, w, h, lo, hi), w, h, 3);
+      for (const hull of bigHulls(e, w, h, 5)) {
+        const q = quadInHull(hull); if (!q) continue;
+        const area = polyArea(q);
+        if (area < N * .2 || area > N * .97 || area < polyArea(hull) * .9 || !goodAngles(q)) continue;
+        if (area <= bestA || !paperEdge(q, L, Sa, w, h)) continue;
+        best = q; bestA = area;
+      }
     }
-    if (size > bestSize) { bestSize = size; bestLab = L; }
   }
-  if (bestSize < N * 0.1 || bestSize > N * 0.985) return null;
-  // 경계 점 → 볼록 껍질
-  const pts = [];
-  for (let y = 0; y < h; y++) for (let xx = 0; xx < w; xx++) {
-    const i = y * w + xx; if (lab[i] !== bestLab) continue;
-    if (xx === 0 || y === 0 || xx === w - 1 || y === h - 1 || lab[i - 1] !== bestLab || lab[i + 1] !== bestLab || lab[i - w] !== bestLab || lab[i + w] !== bestLab) pts.push([xx + .5, y + .5]);
+  return best ? orderCorners(best.map(([px, py]) => [clamp01(px / w), clamp01(py / h)])) : null;
+}
+// 캐니 선(소벨 L1 기울기 → 가는 선으로 → 두 문턱 이어 붙이기). OpenCV Canny 와 같은 방식
+function canny(g, w, h, lo, hi) {
+  const N = w * h, mag = new Float32Array(N), dir = new Uint8Array(N);
+  for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
+    const i = y * w + x;
+    const gx = g[i - w + 1] + 2 * g[i + 1] + g[i + w + 1] - g[i - w - 1] - 2 * g[i - 1] - g[i + w - 1];
+    const gy = g[i + w - 1] + 2 * g[i + w] + g[i + w + 1] - g[i - w - 1] - 2 * g[i - w] - g[i - w + 1];
+    const ax = Math.abs(gx), ay = Math.abs(gy); mag[i] = ax + ay;
+    dir[i] = ay <= ax * .4142 ? 0 : ay > ax * 2.4142 ? 1 : gx * gy > 0 ? 2 : 3;   // 0 가로로 비교, 1 세로, 2·3 대각
   }
-  let hull = convexHull(pts);
-  if (hull.length < 4) return null;
+  const st = new Uint8Array(N), stack = [];
+  for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
+    const i = y * w + x, m = mag[i]; if (m < lo) continue;
+    const o = dir[i] === 0 ? 1 : dir[i] === 1 ? w : dir[i] === 2 ? w + 1 : w - 1;
+    if (m <= mag[i - o] || m < mag[i + o]) continue;
+    st[i] = m >= hi ? 2 : 1; if (st[i] === 2) stack.push(i);
+  }
+  const e = new Uint8Array(N);
+  while (stack.length) {
+    const i = stack.pop(); if (e[i]) continue; e[i] = 1;
+    for (const o of [-w - 1, -w, -w + 1, -1, 1, w - 1, w, w + 1]) { const j = i + o; if (st[j] && !e[j]) stack.push(j); }
+  }
+  return e;
+}
+function closeMask(m, w, h, r) {   // 넓히고(최댓값) 다시 좁힘(최솟값): 끊긴 선 잇기. 창 안 1 의 개수를 미끄러뜨려 세어 빠르게
+  const pass = (a, dil, horiz) => {   // 좁힐 때 사진 밖은 1 로 본다(OpenCV 와 같음)
+    const o = new Uint8Array(a.length), n = horiz ? w : h, lines = horiz ? h : w, st = horiz ? 1 : w, ln = horiz ? w : 1;
+    for (let l = 0; l < lines; l++) {
+      const b0 = l * ln; let cnt = 0;
+      for (let k = 0; k < Math.min(n, r); k++) cnt += a[b0 + k * st];
+      for (let i = 0; i < n; i++) {
+        if (i + r < n) cnt += a[b0 + (i + r) * st];
+        if (i - r - 1 >= 0) cnt -= a[b0 + (i - r - 1) * st];
+        const lo = Math.max(0, i - r), hi = Math.min(n - 1, i + r);
+        o[b0 + i * st] = dil ? (cnt > 0 ? 1 : 0) : (cnt === hi - lo + 1 ? 1 : 0);
+      }
+    }
+    return o;
+  };
+  return pass(pass(pass(pass(m, true, true), true, false), false, true), false, false);
+}
+function bigHulls(m, w, h, top) {   // 8방향 덩어리마다 볼록 껍질(줄마다 가장 왼·오른 점만 써도 껍질은 같음), 껍질 넓이가 큰 순 top 개
+  const N = w * h, lab = new Int32Array(N), stack = new Int32Array(N), out = [];
+  let L = 0;
+  for (let s = 0; s < N; s++) {
+    if (!m[s] || lab[s]) continue;
+    L++; let sp = 0, size = 0; stack[sp++] = s; lab[s] = L;
+    const lx = new Int16Array(h).fill(-1), rx = new Int16Array(h).fill(-1);
+    while (sp) {
+      const j = stack[--sp], jx = j % w, jy = (j / w) | 0; size++;
+      if (lx[jy] < 0 || jx < lx[jy]) lx[jy] = jx; if (jx > rx[jy]) rx[jy] = jx;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        const xx = jx + dx, yy = jy + dy; if (xx < 0 || yy < 0 || xx >= w || yy >= h) continue;
+        const k = yy * w + xx; if (m[k] && !lab[k]) { lab[k] = L; stack[sp++] = k; }
+      }
+    }
+    if (size < N * .002) continue;
+    const pts = []; for (let y = 0; y < h; y++) if (lx[y] >= 0) { pts.push([lx[y] + .5, y + .5]); if (rx[y] !== lx[y]) pts.push([rx[y] + .5, y + .5]); }
+    const hull = convexHull(pts); if (hull.length >= 4) out.push(hull);
+  }
+  return out.map(hl => [polyArea(hl), hl]).sort((a, b) => b[0] - a[0]).slice(0, top).map(v => v[1]);
+}
+function polyArea(p) { let a = 0; for (let i = 0; i < p.length; i++) { const [x1, y1] = p[i], [x2, y2] = p[(i + 1) % p.length]; a += x1 * y2 - x2 * y1; } return Math.abs(a) / 2; }
+function quadInHull(hull) {   // 껍질 꼭짓점 넷으로 만들 수 있는 가장 큰 사각형
   if (hull.length > 120) { const st = hull.length / 120; hull = Array.from({ length: 120 }, (_, i) => hull[Math.floor(i * st)]); }
   const n = hull.length, tri = (a, b, c) => Math.abs((b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1])) / 2;
   let bq = null, ba = 0;
@@ -679,8 +777,30 @@ function detectQuad(src) {
     for (let m = j + 1; m < n + i; m++) { const mm = m % n, a = tri(hull[i], hull[j], hull[mm]); if (a > a2) { a2 = a; k2 = mm; } }
     if (k1 >= 0 && k2 >= 0 && a1 + a2 > ba) { ba = a1 + a2; bq = [hull[i], hull[k1], hull[j], hull[k2]]; }
   }
-  if (!bq || ba < N * 0.1 || ba < bestSize * 0.75) return null;   // 사각형이 아닌 모양이면 포기
-  return orderCorners(bq.map(([px, py]) => [clamp01(px / w), clamp01(py / h)]));
+  return bq;
+}
+function goodAngles(q) {
+  for (let i = 0; i < 4; i++) {
+    const p0 = q[(i + 3) % 4], p1 = q[i], p2 = q[(i + 1) % 4], ux = p0[0] - p1[0], uy = p0[1] - p1[1], vx = p2[0] - p1[0], vy = p2[1] - p1[1];
+    const cs = (ux * vx + uy * vy) / (Math.hypot(ux, uy) * Math.hypot(vx, vy) + 1e-9), ang = Math.acos(Math.max(-1, Math.min(1, cs))) * 180 / Math.PI;
+    if (!(ang > 45 && ang < 135)) return false;
+  }
+  return true;
+}
+// 사각형 안쪽 6px 띠와 바깥쪽 6px 띠(사진 안만)를 비교: 종이 가장자리면 안쪽이 밝거나 색(채도)이 다르다
+function paperEdge(q, L, Sa, w, h) {
+  const cx = (q[0][0] + q[1][0] + q[2][0] + q[3][0]) / 4, cy = (q[0][1] + q[1][1] + q[2][1] + q[3][1]) / 4;
+  const E = q.map((a, i) => { const b = q[(i + 1) % 4], nx = a[1] - b[1], ny = b[0] - a[0], l = Math.hypot(nx, ny) || 1;
+    let A = nx / l, B = ny / l, C = -(A * a[0] + B * a[1]); if (A * cx + B * cy + C < 0) { A = -A; B = -B; C = -C; } return [A, B, C]; });   // 안쪽이 + 인 변 직선
+  let li = 0, si = 0, ni = 0, lo = 0, so = 0, no = 0;
+  for (let y = 0; y < h; y += 2) for (let x = 0; x < w; x += 2) {   // 두 칸씩 건너 세어도 띠 평균은 같음
+    const px = x + .5, py = y + .5; let dd = Infinity;
+    for (const [A, B, C] of E) { const v = A * px + B * py + C; if (v < dd) dd = v; }
+    if (dd > 0 && dd <= 6) { const i = y * w + x; li += L[i]; si += Sa[i]; ni++; }
+    else if (dd <= 0 && dd >= -6) { const i = y * w + x; lo += L[i]; so += Sa[i]; no++; }
+  }
+  if (!ni || no < ni * .15) return false;   // 바깥 띠가 거의 사진 밖이면 판단 못 함
+  return li / ni - lo / no >= 12 || Math.abs(si / ni - so / no) >= 15;
 }
 function boxBlur(a, w, h, r) {
   const t = new Float32Array(a.length), o = new Float32Array(a.length);
@@ -716,6 +836,21 @@ function orderCorners(q) {   // 왼위·오른위·오른아래·왼아래
 const isFull = q => q.every((p, i) => Math.abs(p[0] - FULL[i][0]) < 1e-4 && Math.abs(p[1] - FULL[i][1]) < 1e-4);
 
 /* ---------- 원근 보정 ---------- */
+function shrinkData(img, max) {   // 긴 변 max 이하로 칸 평균 축소(캔버스 없이). 이미 작으면 그대로
+  const W = img.width, H = img.height, k = Math.min(1, max / Math.max(W, H));
+  if (k >= 1) return img;
+  const w = Math.max(1, Math.round(W * k)), h = Math.max(1, Math.round(H * k)), out = new ImageData(w, h), o = out.data, s = img.data;
+  for (let y = 0; y < h; y++) {
+    const y0 = Math.floor(y * H / h), y1 = Math.max(y0 + 1, Math.floor((y + 1) * H / h));
+    for (let x = 0; x < w; x++) {
+      const x0 = Math.floor(x * W / w), x1 = Math.max(x0 + 1, Math.floor((x + 1) * W / w));
+      let r = 0, g = 0, b = 0, n = 0;
+      for (let yy = y0; yy < y1; yy++) for (let xx = x0; xx < x1; xx++) { const i = (yy * W + xx) * 4; r += s[i]; g += s[i + 1]; b += s[i + 2]; n++; }
+      const j = (y * w + x) * 4; o[j] = r / n; o[j + 1] = g / n; o[j + 2] = b / n; o[j + 3] = 255;
+    }
+  }
+  return out;
+}
 function homography(from, to) {   // from[i] → to[i] 로 보내는 3×3(h8=1)
   const A = [], b = [];
   for (let i = 0; i < 4; i++) {
@@ -732,18 +867,15 @@ function homography(from, to) {   // from[i] → to[i] 로 보내는 3×3(h8=1)
   }
   return b.map((v, i) => v / A[i][i]);
 }
-function warp(src, q) {
-  const W0 = src.width, H0 = src.height;
-  if (isFull(q)) {
-    const k = Math.min(1, MAX_OUT / Math.max(W0, H0)), c = scaleToCanvas(src, W0, H0, Math.max(W0, H0) * k);
-    return ctx2d(c).getImageData(0, 0, c.width, c.height);
-  }
+function warp(sdata, q) {   // sdata: 원본 ImageData(웹 워커에서도 돌게 캔버스를 안 씀)
+  const W0 = sdata.width, H0 = sdata.height;
+  if (isFull(q)) return shrinkData(sdata, MAX_OUT);
   const P = q.map(([x, y]) => [x * W0, y * H0]), dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
   let w = Math.max(dist(P[0], P[1]), dist(P[3], P[2])), h = Math.max(dist(P[0], P[3]), dist(P[1], P[2]));
   const k = Math.min(1, MAX_OUT / Math.max(w, h)); w = Math.max(2, Math.round(w * k)); h = Math.max(2, Math.round(h * k));
   const H = homography([[0, 0], [w, 0], [w, h], [0, h]], P);
-  if (!H) return ctx2d(src).getImageData(0, 0, W0, H0);
-  const sd = ctx2d(src).getImageData(0, 0, W0, H0).data, out = new ImageData(w, h), od = out.data;
+  if (!H) return sdata;
+  const sd = sdata.data, out = new ImageData(w, h), od = out.data;
   const [a, b2, c, d, e, f, g, hh] = H;
   let o = 0;
   for (let y = 0; y < h; y++) {
@@ -771,9 +903,7 @@ function warp(src, q) {
 function flattenLines(img) {
   const W = img.width, H = img.height, k = Math.min(1, 900 / W);
   const w = Math.max(48, Math.round(W * k)), h = Math.max(48, Math.round(H * k));
-  const big = newCanvas(W, H); ctx2d(big).putImageData(img, 0, 0);
-  const sm = scaleToCanvas(big, W, H, Math.max(w, h)); freeCanvas(big);
-  const sw0 = sm.width, sh0 = sm.height, sd = ctx2d(sm).getImageData(0, 0, sw0, sh0).data; freeCanvas(sm);
+  const sm = shrinkData(img, Math.max(w, h)), sw0 = sm.width, sh0 = sm.height, sd = sm.data;
   const bg = background(sd, sw0, sh0), ink = new Uint8Array(sw0 * sh0);
   for (let y = 0; y < sh0; y++) for (let x = 0; x < sw0; x++) {
     const i = (y * sw0 + x) * 4, l = sd[i] * .299 + sd[i + 1] * .587 + sd[i + 2] * .114;
@@ -986,7 +1116,19 @@ function applyFilter(img, f) {
     acc = 0; for (let t = 255; t >= 0; t--) { acc += hist[t]; if (acc > N * .005) { hi = t; break; } }
     if (hi - lo > 10) { const k = 255 / (hi - lo); for (let i = 0; i < d.length; i += 4) { d[i] = (s[i] - lo) * k; d[i + 1] = (s[i + 1] - lo) * k; d[i + 2] = (s[i + 2] - lo) * k; } }
   }
+  if (f === 'magic' || f === 'gray') sharpen(d, w, h, .5);   // 약한 언샤프 마스크(작은 글씨 또렷하게, 2026-12-14). 흑백은 문턱이라 안 함
   return out;
+}
+function sharpen(d, w, h, amt) {   // 3×3 평균과의 차이를 amt 만큼 더함
+  const src = new Uint8ClampedArray(d);
+  for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
+    const i = (y * w + x) * 4;
+    for (let c = 0; c < 3; c++) {
+      const j = i + c, W4 = w * 4;
+      const m = (src[j - W4 - 4] + src[j - W4] + src[j - W4 + 4] + src[j - 4] + src[j] + src[j + 4] + src[j + W4 - 4] + src[j + W4] + src[j + W4 + 4]) / 9;
+      d[j] = src[j] + (src[j] - m) * amt;
+    }
+  }
 }
 function adjust(img, bright, contrast) {
   if (!bright && !contrast) return img;
@@ -998,22 +1140,82 @@ function adjust(img, bright, contrast) {
   return out;
 }
 
-/* ---------- 결과 만들기(캐시는 지금 보는 쪽만) ---------- */
-const fkOf = p => JSON.stringify([p.quad, p.src.width, p.src.height, !!p.flat]) + p.filter + p.bright + '/' + p.contrast;
-function outData(p) {
-  const wk = JSON.stringify([p.quad, p.src.width, p.src.height, !!p.flat]), bk = wk + p.filter, fk = bk + p.bright + '/' + p.contrast;
-  if (p._fk === fk && p._out) return p._out;
-  if (p._wk !== wk || !p._warp) { p._warp = warp(p.src, p.quad); if (p.flat) p._warp = flattenLines(p._warp) || p._warp; p._wk = wk; p._bk = ''; }
-  if (p._bk !== bk || !p._base) { p._base = applyFilter(/^(magic|bw|gray)$/.test(p.filter) ? trimEdges(p._warp) : p._warp, p.filter); p._bk = bk; }
-  p._out = adjust(p._base, p.bright, p.contrast); p._fk = fk;
-  return p._out;
+/* ---------- 결과 만들기(캐시는 지금 보는 쪽만) ----------
+   stage() 는 메인 스레드와 웹 워커가 같이 쓴다(워커 코드는 아래 WK_FNS 로 이 함수들 글자를 그대로 넘김). c = 캐시 칸 */
+function stage(c, getSd, W, H, sv, quad, flat, filter, bright, contrast) {
+  const wk = JSON.stringify([quad, W, H, !!flat, sv]), bk = wk + filter, fk = bk + bright + '/' + contrast;
+  if (c._fk === fk && c._out) return c._out;
+  if (c._wk !== wk || !c._warp) { c._warp = warp(getSd(), quad); if (flat) c._warp = flattenLines(c._warp) || c._warp; c._wk = wk; c._bk = ''; }
+  if (c._bk !== bk || !c._base) { c._base = applyFilter(/^(magic|bw|gray)$/.test(filter) ? trimEdges(c._warp) : c._warp, filter); c._bk = bk; }
+  c._out = adjust(c._base, bright, contrast); c._fk = fk;
+  return c._out;
 }
+const fkOf = p => JSON.stringify([p.quad, p.src.width, p.src.height, !!p.flat, p.sv || 0]) + p.filter + p.bright + '/' + p.contrast;
+const srcData = p => ctx2d(p.src).getImageData(0, 0, p.src.width, p.src.height);
+function outData(p) { return stage(p, () => srcData(p), p.src.width, p.src.height, p.sv || 0, p.quad, p.flat, p.filter, p.bright, p.contrast); }
 function outCanvas(p) { const o = outData(p), c = newCanvas(o.width, o.height); ctx2d(c).putImageData(o, 0, 0); return c; }
 function dropCache(p) { if (p) { p._warp = p._base = p._out = null; p._wk = p._bk = p._fk = ''; } }
-function makeThumb(p) {
-  const c = outCanvas(p), t = scaleToCanvas(c, c.width, c.height, 220);
-  p.thumb = t.toDataURL('image/jpeg', .8); freeCanvas(c); freeCanvas(t);
-  if (S.pages[S.cur] !== p) dropCache(p);
+function makeThumb(p) {   // 작은 사진(긴 변 700)으로 따로 계산: 전체 해상도 결과를 만들지 않음(폰에서 쪽 추가가 느렸던 원인)
+  const sm = scaleToCanvas(p.src, p.src.width, p.src.height, 700);
+  const o = stage({}, () => ctx2d(sm).getImageData(0, 0, sm.width, sm.height), sm.width, sm.height, 0, p.quad, p.flat, p.filter, p.bright, p.contrast);
+  freeCanvas(sm);
+  const c = newCanvas(o.width, o.height); ctx2d(c).putImageData(o, 0, 0);
+  const t = scaleToCanvas(c, c.width, c.height, 220); p.thumb = t.toDataURL('image/jpeg', .8); freeCanvas(c); freeCanvas(t);
+}
+
+/* ---------- 웹 워커: 결과 화면의 전체 해상도 계산을 화면 뒤에서(화면이 안 멈춤) ----------
+   워커는 쪽 하나의 원본·캐시만 들고 있다. 안 되면(오래된 브라우저·메모리 부족) 메인 스레드로 계산 */
+const WK_FNS = [homography, shrinkData, warp, flattenLines, background, bgAt, pictureMask, trimEdges, applyFilter, sharpen, adjust, boxBlur, stage];
+let WK = null, wkJob = null, wkId = 0, wkHas = { pid: 0, sv: -1 };
+function initWorker() {
+  try {
+    const code = `'use strict';const FULL=${JSON.stringify(FULL)},MAX_OUT=${MAX_OUT};const clamp01=${clamp01};const isFull=${isFull};\n` +
+      WK_FNS.map(f => f.toString()).join('\n') +
+      `\nlet C=null;onmessage=e=>{const m=e.data;try{if(m.src)C={pid:m.pid,sv:m.sv,sd:m.src,c:{}};` +
+      `if(!C||C.pid!==m.pid||C.sv!==m.sv){postMessage({id:m.id,need:true});return}` +
+      `const o=stage(C.c,()=>C.sd,C.sd.width,C.sd.height,m.sv,m.quad,m.flat,m.filter,m.bright,m.contrast);postMessage({id:m.id,out:o})}` +
+      `catch(err){C=null;postMessage({id:m.id,err:String(err&&err.message||err)})}}`;
+    const url = URL.createObjectURL(new Blob([code], { type: 'text/javascript' }));
+    WK = new Worker(url); URL.revokeObjectURL(url);
+    WK.onmessage = onWk;
+    WK.onerror = e => { console.error(e); wkFail(); };
+  } catch (e) { console.error(e); WK = null; }
+}
+let wkTimer = 0;
+function wkFail() { clearTimeout(wkTimer); try { WK && WK.terminate(); } catch (e) {} WK = null; wkJob = null; stageSpin(false); if (S.pages.length && S.mode === 'res') renderEditor(); }
+function wkSend(p, withSrc) {
+  const sv = p.sv || 0, m = { id: ++wkId, pid: p.id, sv, quad: p.quad, flat: !!p.flat, filter: p.filter, bright: p.bright, contrast: p.contrast };
+  let tr = [];
+  if (withSrc || wkHas.pid !== p.id || wkHas.sv !== sv) { m.src = srcData(p); tr = [m.src.data.buffer]; wkHas = { pid: p.id, sv }; }
+  wkJob = { id: m.id, p, key: fkOf(p) };
+  try { WK.postMessage(m, tr); } catch (e) { console.error('worker', e); return wkFail(); }   // 못 보내면(메모리·전송 거부) 메인 계산으로
+  clearTimeout(wkTimer); wkTimer = setTimeout(() => { if (wkJob && wkJob.id === m.id) { console.error('worker timeout'); wkFail(); } }, 30000);   // 30초 답이 없으면 메인 계산으로
+}
+function onWk(e) {
+  const { id, out, need, err } = e.data, job = wkJob;
+  if (!job || job.id !== id) return;
+  wkJob = null; clearTimeout(wkTimer);
+  if (need) { wkSend(job.p, true); return; }
+  if (err || !out) { console.error('worker', err); return wkFail(); }
+  if (job.p === curPage() && fkOf(job.p) === job.key) { dropCache(job.p); job.p._out = out; job.p._fk = job.key; }   // 떠난 쪽엔 안 남김(캐시는 지금 쪽만)
+  const p = curPage();
+  if (p && S.mode === 'res') drawRes(p); else stageSpin(false);
+}
+function stageSpin(on) { $('#stageSpin').hidden = !on; }
+function drawRes(p) {
+  const c = $('#resCv'), key = fkOf(p);
+  const put = o => { c.width = o.width; c.height = o.height; c.getContext('2d').putImageData(o, 0, 0); };
+  if (p._fk === key && p._out) { put(p._out); c.dataset.pid = p.id; stageSpin(false); return; }
+  if (WK) {
+    stageSpin(true);
+    if (c.dataset.pid !== String(p.id) && p.thumb) {   // 다른 쪽 결과가 남아 있으면 이 쪽 썸네일을 먼저 보여 줌
+      const im = new Image(); im.onload = () => { if (curPage() === p && S.mode === 'res' && !(p._fk === fkOf(p) && p._out)) { c.width = im.width * 4; c.height = im.height * 4; c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); } }; im.src = p.thumb;
+    }
+    c.dataset.pid = p.id;
+    if (!wkJob) wkSend(p, false);   // 일하는 중이면 끝난 뒤 onWk 가 지금 쪽을 다시 그림
+    return;
+  }
+  put(outData(p)); c.dataset.pid = p.id;
 }
 
 /* ---------- 화면 ---------- */
@@ -1028,7 +1230,7 @@ function renderStrip() {
   S.pages.forEach((p, i) => {
     const b = document.createElement('button'); b.className = 'thumb' + (i === S.cur ? ' cur' : '');
     b.setAttribute('aria-label', `${i + 1}쪽`); if (i === S.cur) b.setAttribute('aria-current', 'true');
-    b.innerHTML = `<img alt="" src="${p.thumb}"><small>${i + 1}</small>`;
+    b.innerHTML = `<img alt="" src="${p.thumb}"><small>${i + 1}</small>` + (p.unsure ? '<em class="chk1" title="모서리 확인">확인</em>' : '');
     b.onclick = () => select(i, S.mode); st.appendChild(b);
   });
   const add = document.createElement('button'); add.className = 'thumb add';
@@ -1052,13 +1254,13 @@ function renderEditor() {
   $('#bMoveL').disabled = S.cur === 0; $('#bMoveR').disabled = S.cur === S.pages.length - 1;
   $('#cropWrap').style.display = crop ? 'block' : 'none'; $('#cropTools').hidden = !crop;
   $('#resCv').style.display = crop ? 'none' : 'block';
-  if (crop) drawCrop(); else {
-    const o = outData(p), c = $('#resCv'); c.width = o.width; c.height = o.height; c.getContext('2d').putImageData(o, 0, 0);
-  }
+  $('#unsure').hidden = !(crop && p.unsure); $('#quick').classList.toggle('on', !crop);
+  if (crop) { stageSpin(false); drawCrop(); } else drawRes(p);
 }
 function renderSide() {
   const p = curPage();
   document.querySelectorAll('#filters .chip').forEach(b => b.setAttribute('aria-pressed', b.dataset.f === p.filter));
+  document.querySelectorAll('#quick .chip').forEach(b => b.setAttribute('aria-pressed', b.dataset.q === p.filter));
   $('#sBright').value = p.bright; $('#oBright').textContent = p.bright;
   $('#sContrast').value = p.contrast; $('#oContrast').textContent = p.contrast;
   $('#chkFlat').checked = !!p.flat;
@@ -1102,7 +1304,7 @@ const endDrag = () => { if (drag < 0) return; drag = -1; $('#loupe').style.displ
 $('#cropSvg').addEventListener('pointerup', endDrag);
 $('#cropSvg').addEventListener('pointercancel', endDrag);
 function moveCorner(e) {
-  const p = curPage(), pt = svgPoint(e); p.quad[drag] = pt; drawQuad(); loupe(pt);
+  const p = curPage(), pt = svgPoint(e); p.quad[drag] = pt; p.unsure = false; $('#unsure').hidden = true; drawQuad(); loupe(pt);
 }
 function loupe([nx, ny]) {
   const p = curPage(), L = $('#loupe'), x = L.getContext('2d'), Z = 3, R = 120;   // 지름 120px, 3배
@@ -1119,7 +1321,7 @@ $('#cropSvg').addEventListener('keydown', e => {
   const g = e.target.closest('.h'); if (!g) return;
   const i = +g.dataset.i, st = e.shiftKey ? .02 : .004, mv = { ArrowLeft: [-st, 0], ArrowRight: [st, 0], ArrowUp: [0, -st], ArrowDown: [0, st] }[e.key];
   if (!mv) return; e.preventDefault();
-  const q = curPage().quad[i]; q[0] = clamp01(q[0] + mv[0]); q[1] = clamp01(q[1] + mv[1]);
+  const q = curPage().quad[i]; q[0] = clamp01(q[0] + mv[0]); q[1] = clamp01(q[1] + mv[1]); if (curPage().unsure) { curPage().unsure = false; $('#unsure').hidden = true; renderStrip(); }
   drawQuad(); $(`#cropSvg .h[data-i="${i}"]`).focus();
 });
 
@@ -1132,7 +1334,7 @@ function rotatePage(p, dir) {
   const s = p.src, c = newCanvas(s.height, s.width), x = ctx2d(c);
   if (dir > 0) { x.translate(c.width, 0); x.rotate(Math.PI / 2); } else { x.translate(0, c.height); x.rotate(-Math.PI / 2); }
   x.drawImage(s, 0, 0);
-  p.src = c;
+  p.src = c; p.sv = (p.sv || 0) + 1; $('#resCv').dataset.pid = '';   // 돌린 뒤엔 옛 방향 그림 대신 새 썸네일을 먼저
   p.quad = orderCorners(p.quad.map(([a, b]) => dir > 0 ? [1 - b, a] : [b, 1 - a]));
   dropCache(p); makeThumb(p);
 }
@@ -1354,7 +1556,7 @@ function handoffPut(val) {
     };
   });
 }
-$('#bExam').onclick = () => {
+function sendExam(copy) {   // copy: 사진 속 문제를 그대로 옮기기(시험지 사이트 고급 생성의 '그대로 옮기기'가 켜진 채 열림)
   const w = window.open('', '_blank');   // 누르자마자 창을 열어 둬야 팝업 차단에 안 걸림
   if (w) { try { w.document.title = '시험지'; w.document.body.textContent = '사진을 넘기는 중…'; } catch (e) {} }
   let sent = false;
@@ -1368,16 +1570,19 @@ $('#bExam').onclick = () => {
       const bin = atob(img.b), u8 = new Uint8Array(bin.length); for (let k = 0; k < bin.length; k++) u8[k] = bin.charCodeAt(k);
       files.push({ name: `스캔_${String(i + 1).padStart(2, '0')}.jpg`, blob: new Blob([u8], { type: 'image/jpeg' }) });
     });
-    const text = $('#ocrOut').value.trim().slice(0, 19000);   // 시험지 '자료' 칸(2만 자)에 이름 머리표까지 들어가게
+    const text = copy ? '' : $('#ocrOut').value.trim().slice(0, 19000);   // 시험지 '자료' 칸(2만 자)에 이름 머리표까지 들어가게, 옮기기는 사진만
+    if (copy && !files.length) return toast('옮길 사진이 없어요');
     if (!files.length && !text) return toast('보낼 사진이나 글자가 없어요');
     if (files.length < list.length) toast(`너무 큰 쪽 ${list.length - files.length}개는 빼고 보내요`);
-    await handoffPut({ at: Date.now(), uid: auth.user.id, files, text });   // uid: 시험지 사이트가 같은 계정일 때만 꺼냄
+    await handoffPut({ at: Date.now(), uid: auth.user.id, files, text, ...(copy ? { copy: true } : {}) });   // uid: 시험지 사이트가 같은 계정일 때만 꺼냄
     const url = new URL('../exam-maker/', location.href).href;
     sent = true;
     if (w) { try { w.opener = null; } catch (e) {} w.location.href = url; } else location.href = url;
     toast('시험지 사이트에서 이어서 하세요');
   }).finally(() => { if (w && !sent) try { w.close(); } catch (e) {} });
-};
+}
+$('#bExam').onclick = () => sendExam(false);
+$('#bExamCopy').onclick = () => sendExam(true);
 
 /* ---------- AI 자동 보정 ----------
    원근만 바로잡은(보정 전) 사진을 작게 보내면 AI 가 설정을 골라 준다 → 그 설정으로 이 기기에서 보정(사진을 AI 가 다시 그리지 않음) */
@@ -1385,7 +1590,7 @@ const FILTER_KO = { magic: '선명 문서', bw: '흑백', gray: '회색', auto: 
 $('#bAiFix').onclick = () => safe(async () => {
   const p = curPage(); if (!p) return;
   busy(true, 'AI가 사진을 살펴보는 중…'); await tick();
-  const wimg = warp(p.src, p.quad), big = newCanvas(wimg.width, wimg.height); ctx2d(big).putImageData(wimg, 0, 0);
+  const wimg = warp(srcData(p), p.quad), big = newCanvas(wimg.width, wimg.height); ctx2d(big).putImageData(wimg, 0, 0);
   const img = jpegUnder(big, 1024, 190000); freeCanvas(big);   // 서버 한도(20만 자) 아래로: 글자가 빽빽하면 화질을 낮춤
   if (!img) return toast('사진을 줄이지 못했어요');
   const b = img.b;
@@ -1411,8 +1616,8 @@ $('#bAiCorner').onclick = () => safe(async () => {
   const r = await api('scanCorners', { token: auth && auth.token, data: b });
   if (!r.ok) return toast(AI_ERRS[r.error] || errMsg(r.error));
   if (!r.found) return toast('AI도 문서를 찾지 못했어요. 점을 직접 옮겨 주세요');
-  p.quad = orderCorners(r.corners.map(([x, y]) => [clamp01(x), clamp01(y)]));
-  S.mode = 'crop'; renderEditor();
+  p.quad = orderCorners(r.corners.map(([x, y]) => [clamp01(x), clamp01(y)])); p.unsure = false;
+  S.mode = 'crop'; renderEditor(); renderStrip();
   toast(`AI가 찾은 모서리예요. 맞으면 적용을 누르세요${leftTxt(r.left)}`); aiLeftLoad().catch(() => {});
 });
 
@@ -1456,9 +1661,9 @@ document.addEventListener('paste', e => { const f = [...(e.clipboardData?.files 
 
 $('#mCrop').onclick = () => { S.mode = 'crop'; renderEditor(); };
 $('#mRes').onclick = () => { S.mode = 'res'; renderEditor(); };
-$('#bApply').onclick = () => { const p = curPage(); makeThumb(p); S.mode = 'res'; show(); };
-$('#bAuto').onclick = () => { const p = curPage(), q = detectQuad(p.src); if (!q) toast('모서리를 못 찾았어요. 점을 직접 옮겨 주세요'); p.quad = (q || FULL).map(a => a.slice()); drawQuad(); };
-$('#bFull').onclick = () => { curPage().quad = FULL.map(a => a.slice()); drawQuad(); };
+$('#bApply').onclick = () => { const p = curPage(); p.unsure = false; makeThumb(p); S.mode = 'res'; show(); };
+$('#bAuto').onclick = () => { const p = curPage(), q = detectQuad(p.src); if (!q) toast('문서 테두리를 확실히 못 찾았어요. 점을 직접 옮기거나 AI로 찾기를 눌러 주세요'); else { p.quad = q.map(a => a.slice()); p.unsure = false; } renderEditor(); renderStrip(); };
+$('#bFull').onclick = () => { const p = curPage(); p.quad = FULL.map(a => a.slice()); p.unsure = false; renderEditor(); renderStrip(); };
 $('#bRotL').onclick = () => rotate(-1);
 $('#bRotR').onclick = () => rotate(1);
 function move(d) { if (isBusy()) return; const i = S.cur, j = i + d; if (j < 0 || j >= S.pages.length) return; [S.pages[i], S.pages[j]] = [S.pages[j], S.pages[i]]; S.cur = j; show(); }
@@ -1474,6 +1679,19 @@ $('#bDel').onclick = () => {
 document.querySelectorAll('#filters .chip').forEach(b => b.onclick = () => {
   const p = curPage(); p.filter = b.dataset.f; S.mode = 'res'; refreshResult();
 });
+document.querySelectorAll('#quick .chip').forEach(b => b.onclick = () => { const p = curPage(); p.filter = b.dataset.q; S.mode = 'res'; refreshResult(); });
+$('#qPdf').onclick = () => $('#bPdf').click();
+$('#qImg').onclick = () => $('#bImg').click();
+$('#qMore').onclick = () => $('#side').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
+function jumpUpdate() {   // 긴 화면이면 오른쪽 아래 위/아래 이동 버튼(맨 위면 위 버튼, 맨 아래면 아래 버튼 숨김)
+  const max = document.documentElement.scrollHeight - innerHeight, y = scrollY;
+  $('#jump').hidden = max < 160; $('#jumpUp').hidden = y < 80; $('#jumpDown').hidden = max - y < 80;
+}
+const smooth = () => matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth';
+$('#jumpUp').onclick = () => scrollTo({ top: 0, behavior: smooth() });
+$('#jumpDown').onclick = () => scrollTo({ top: document.documentElement.scrollHeight, behavior: smooth() });
+addEventListener('scroll', jumpUpdate, { passive: true }); addEventListener('resize', jumpUpdate);
+new MutationObserver(jumpUpdate).observe(document.querySelector('main'), { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'class'] });
 let slT;
 for (const [id, key, o] of [['#sBright', 'bright', '#oBright'], ['#sContrast', 'contrast', '#oContrast']]) {
   $(id).oninput = e => { const p = curPage(); p[key] = +e.target.value; $(o).textContent = p[key]; S.mode = 'res'; clearTimeout(slT); slT = setTimeout(refreshResult, 120); };
@@ -1489,6 +1707,7 @@ $('#bAll').onclick = () => safe(async () => {
   }
   renderStrip(); toast('모든 쪽에 같은 보정을 적용했어요');
 });
+initWorker();
 let rsT; addEventListener('resize', () => { clearTimeout(rsT); rsT = setTimeout(() => { if (S.pages.length && S.mode === 'crop') drawCrop(); }, 120); });
 addEventListener('beforeunload', e => { if (S.pages.length) { e.preventDefault(); e.returnValue = ''; } });
 if (!matchMedia('(pointer:coarse)').matches) document.querySelector('[data-pick="cam"]').hidden = true;
