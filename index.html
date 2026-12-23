@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>스캐너</title>
 <meta name="description" content="사진이나 PDF를 올리면 문서 가장자리를 찾아 반듯하게 펴고, 그림자를 지우고, 글자를 뽑고, PDF·사진으로 저장하거나 인쇄합니다. HEO Works 계정에 원본 사진과 스캔 결과가 최근 10장씩 3일 동안 남습니다.">
-<meta name="theme-color" content="#FFFFFF">
+<meta name="theme-color" content="#FAFAFC">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -13,11 +13,11 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
 /* HEO Works 디자인 시스템 v2(2026-12-16, design\heo-tokens.css 라이트 값을 옮겨 심음 — 값은 그쪽에서만 고친다).
-   흰 바탕 + 파치먼트, 주색 파랑 하나, 빨강은 오류·삭제에만, 초록·주황 강조 없음, 글자 13px 바닥(문장 14) */
+   바탕 #FAFAFC + 흰 카드(연한 그림자) + 깊은 회색 작업대(2026-12-23 애플 톤), 주색 파랑 하나, 빨강은 오류·삭제에만, 초록·주황 강조 없음, 글자 13px 바닥(문장 14) */
 :root{
   color-scheme:light;
   --font-sans:'Pretendard Variable',Pretendard,-apple-system,BlinkMacSystemFont,system-ui,'Apple SD Gothic Neo','Noto Sans KR','Malgun Gothic',sans-serif;
-  --bg:#FFFFFF; --bg-subtle:#F5F5F7; --surface:#FFFFFF; --surface-raised:#FFFFFF;
+  --bg:#FAFAFC; --bg-subtle:#F5F5F7; --bg-deep:#E8E8ED; --surface:#FFFFFF; --surface-raised:#FFFFFF;
   --bg-hover:rgba(0,0,0,.045);
   --fill:rgba(118,118,128,.10); --fill-hover:rgba(118,118,128,.16); --fill-pressed:rgba(118,118,128,.22);
   --scrim:rgba(17,20,24,.45);
@@ -29,6 +29,7 @@
   --danger:#C5283D; --danger-soft:#FDECEE;
   --info-soft:#E8F1FB; --info-line:#B3CFF0;
   --r-xs:6px; --r-sm:8px; --r-md:12px; --r-lg:16px; --r-xl:24px; --r-pill:999px;
+  --shadow-card:2px 4px 12px rgba(0,0,0,.08);
   --shadow-1:0 1px 2px rgba(17,20,24,.06),0 2px 8px rgba(17,20,24,.06);
   --shadow-2:0 2px 6px rgba(17,20,24,.06),0 10px 28px rgba(17,20,24,.10);
   --shadow-3:0 16px 40px rgba(17,20,24,.16),0 40px 80px rgba(17,20,24,.10);
@@ -46,12 +47,12 @@ svg.i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-widt
 
 /* 헤더 */
 header{position:sticky;top:0;z-index:20;height:60px;display:flex;align-items:center;gap:12px;padding:0 24px;
-  background:rgba(255,255,255,.85);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+  background:rgba(250,250,252,.85);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
 .logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:1.0625rem;color:var(--text);text-decoration:none;white-space:nowrap;flex:none}
 .logo img{width:32px;height:32px}
 header .sp{flex:1}
 .who{font-size:.875rem;color:var(--text-2);max-width:30vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#gate{border:1px solid var(--line);border-radius:var(--r-lg);background:var(--bg-subtle);padding:40px 24px;text-align:center}
+#gate{border-radius:var(--r-lg);background:var(--surface);box-shadow:var(--shadow-card);padding:40px 24px;text-align:center}
 #gate .big{width:44px;height:44px;color:var(--accent);margin-bottom:8px}
 #gate p{margin:0 0 24px;color:var(--text-2);word-break:keep-all}
 dialog#recs{width:min(880px,calc(100% - 32px));max-height:calc(100vh - 48px);border:1px solid var(--line);border-radius:var(--r-xl);padding:0;color:var(--text);background:var(--surface-raised);box-shadow:var(--shadow-3)}
@@ -63,7 +64,7 @@ dialog#recs::backdrop{background:var(--scrim)}
 .recBody h3{font-size:1.0625rem;font-weight:600;margin:20px 0 4px;display:flex;align-items:baseline;gap:8px}
 .recBody h3 small{color:var(--text-2);font-weight:400;font-size:.875rem}
 .recGrid{list-style:none;padding:0;margin:12px 0 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:16px}
-.rec{border:1px solid var(--line);border-radius:var(--r-md);padding:8px;background:var(--surface)}
+.rec{border-radius:var(--r-md);padding:8px;background:var(--surface);box-shadow:var(--shadow-card)}
 .rec img{display:block;width:100%;aspect-ratio:3/4;object-fit:contain;background:var(--bg-subtle);border-radius:var(--r-xs)}
 .rec .t{font-size:.875rem;color:var(--text-2);margin:6px 0;font-variant-numeric:tabular-nums}
 .rec .a{display:flex;gap:4px}
@@ -96,7 +97,7 @@ dialog#recs::backdrop{background:var(--scrim)}
 #empty{max-width:800px;margin:0 auto;padding:clamp(48px,8vw,104px) 24px 64px}
 #empty h1{font-size:clamp(2rem,1.4rem + 2.4vw,3rem);line-height:1.2;letter-spacing:-.02em;margin:0 0 16px;font-weight:700;word-break:keep-all}
 #empty .lead{word-break:keep-all;font-size:1.0625rem;line-height:1.65;color:var(--text-2);margin:0 0 40px;max-width:60ch}
-#drop{border:2px dashed var(--line-strong);border-radius:var(--r-lg);background:var(--bg-subtle);padding:48px 24px;text-align:center;transition:border-color .12s,background-color .12s}
+#drop{border:2px dashed var(--line-strong);border-radius:var(--r-lg);background:var(--surface);padding:48px 24px;text-align:center;transition:border-color .12s,background-color .12s}
 #drop.over{border-color:var(--accent);background:var(--accent-soft)}
 #drop .big{width:48px;height:48px;color:var(--accent);margin-bottom:8px}
 #drop p{margin:0 0 24px;color:var(--text-2);word-break:keep-all}
@@ -113,9 +114,9 @@ dialog#recs::backdrop{background:var(--scrim)}
   #work{grid-template-columns:132px minmax(0,1fr) 340px;grid-template-areas:"strip editor side";padding:24px;gap:24px;align-items:start}
 }
 /* 쪽 목록 */
-#strip{grid-area:strip;min-width:0;display:flex;gap:12px;overflow-x:auto;padding:4px 2px 8px;scrollbar-width:thin}
-@media (min-width:1024px){#strip{flex-direction:column;overflow:visible;position:sticky;top:84px;max-height:calc(100vh - 108px);overflow-y:auto;padding:4px}}
-.thumb{flex:none;width:96px;border:2px solid transparent;border-radius:var(--r-md);background:var(--bg-subtle);padding:6px;cursor:pointer;text-align:center;position:relative;color:var(--text)}
+#strip{grid-area:strip;min-width:0;display:flex;gap:12px;overflow-x:auto;padding:4px 4px 16px;scrollbar-width:thin}
+@media (min-width:1024px){#strip{flex-direction:column;overflow:visible;position:sticky;top:84px;max-height:calc(100vh - 108px);overflow-y:auto;overflow-x:hidden;padding:4px 10px 14px;margin:0 -10px}}   /* 여백: 카드 그림자가 안 잘리게. 음수 margin = 세로 스크롤바 자리 */
+.thumb{flex:none;width:96px;border:2px solid transparent;border-radius:var(--r-md);background:var(--surface);box-shadow:var(--shadow-card);padding:6px;cursor:pointer;text-align:center;position:relative;color:var(--text)}
 .thumb:hover{border-color:var(--line-strong)}
 @media (min-width:1024px){.thumb{width:112px}}
 .thumb img{display:block;width:100%;aspect-ratio:3/4;object-fit:contain;background:#fff;border-radius:4px}
@@ -125,7 +126,7 @@ dialog#recs::backdrop{background:var(--scrim)}
 /* 모서리 확인 표시: 주황 대신 채운 파랑(초록·주황으로 강조하지 않음) */
 .thumb .chk1{position:absolute;top:2px;right:2px;font-style:normal;font-size:.8125rem;font-weight:600;line-height:1.45;background:var(--accent-fill);color:var(--on-accent);border-radius:var(--r-xs);padding:0 6px}
 #unsure{margin:10px 2px 0;padding:12px 14px;border-radius:var(--r-md);background:var(--info-soft);border:1px solid var(--info-line);color:var(--text);font-size:.9375rem;line-height:1.5;word-break:keep-all}
-.thumb.add{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:var(--accent);border:2px dashed var(--line-strong);background:var(--bg);min-height:120px;font-size:.875rem;font-weight:600}
+.thumb.add{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:var(--accent);border:2px dashed var(--line-strong);background:var(--surface);box-shadow:none;min-height:120px;font-size:.875rem;font-weight:600}
 .thumb.add:hover{border-color:var(--accent);background:var(--accent-soft)}
 @media (min-width:1024px){.thumb.add{min-height:150px}}
 
@@ -138,7 +139,7 @@ dialog#recs::backdrop{background:var(--scrim)}
 .seg button:hover:not([aria-pressed="true"]){color:var(--text);background:var(--fill)}
 .seg button[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
 .pageno{font-weight:600;font-size:.9375rem;color:var(--text-2);font-variant-numeric:tabular-nums}
-#stage{position:relative;background:var(--bg-subtle);border-radius:var(--r-lg);height:min(68vh,720px);min-height:320px;display:flex;align-items:center;justify-content:center;overflow:hidden}
+#stage{position:relative;background:var(--bg-deep);border-radius:var(--r-lg);height:min(68vh,720px);min-height:320px;display:flex;align-items:center;justify-content:center;overflow:hidden}
 #cropWrap{position:relative;display:none;line-height:0}
 #cropCv{display:block;box-shadow:var(--shadow-1)}
 #cropSvg{position:absolute;inset:0;overflow:visible;touch-action:none}
@@ -166,8 +167,8 @@ dialog#recs::backdrop{background:var(--scrim)}
 
 /* 옆 패널 */
 #side{grid-area:side;min-width:0;display:flex;flex-direction:column;gap:12px}
-@media (min-width:1024px){#side{position:sticky;top:84px;max-height:calc(100vh - 108px);overflow-y:auto;padding-right:4px}}
-.panel{background:var(--bg-subtle);border-radius:var(--r-lg);padding:20px}
+@media (min-width:1024px){#side{position:sticky;top:84px;max-height:calc(100vh - 108px);overflow-y:auto;padding:0 14px 16px 10px;margin:0 -14px 0 -10px}}   /* 여백: 카드 그림자가 안 잘리게 */
+.panel{background:var(--surface);border-radius:var(--r-lg);padding:20px;box-shadow:var(--shadow-card)}
 .panel h2{font-size:1.0625rem;font-weight:700;margin:0 0 12px;display:flex;align-items:center;gap:8px}
 .panel h2 svg{color:var(--accent)}
 .chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px}
@@ -197,7 +198,7 @@ h3.sub small{font-weight:400;color:var(--text-2);font-size:.875rem}
 .note a{color:var(--accent)}
 
 /* 진행·알림 */
-#busy{position:fixed;inset:0;z-index:50;background:rgba(255,255,255,.75);display:none;align-items:center;justify-content:center;flex-direction:column;gap:12px;font-weight:600}
+#busy{position:fixed;inset:0;z-index:50;background:rgba(250,250,252,.75);display:none;align-items:center;justify-content:center;flex-direction:column;gap:12px;font-weight:600}
 #busy.on{display:flex}
 .spin{width:36px;height:36px;border:3px solid var(--line-strong);border-top-color:var(--accent);border-radius:50%;animation:sp 0.8s linear infinite}
 @keyframes sp{to{transform:rotate(360deg)}}
